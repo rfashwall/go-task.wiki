@@ -1,6 +1,4 @@
-## Building our first Service 
-
-Welcome to the Go Microservice Workshop! In this branch, we'll create a fundamental microservice using Go and the Fiber framework. This initial service will focus on user management but without the complexity of connecting to a database or implementing the CQRS pattern just yet. This will allow us to understand the basic structure and routing of a microservice.
+In this branch, we'll create a fundamental microservice using Go and the Fiber framework. This initial service will focus on user management but without the complexity of connecting to a database or implementing the CQRS pattern just yet. This will allow us to understand the basic structure and routing of a microservice.
 
 ### Branch Goal
 
