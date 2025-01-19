@@ -1,6 +1,6 @@
 We'll containerize our User service using Docker and introduce Viper for environment-based configuration. We'll create a Dockerfile to build a Docker image of our service and use Docker Compose to define and run our User service along with a MySQL database. 
 
-### Branch Goal
+### Goals
 
 By the end of this branch, you'll be able to:
 
@@ -114,6 +114,6 @@ volumes:
    - **`-d`**: Runs the containers in detached mode (in the background).
    - **`--build`**:  Forces Docker Compose to rebuild the images even if they already exist.
 
-### Testing:
+### Testing
 
    - Once the containers are running, you can use the same `curl` commands as before to test the API endpoints. The only difference is that you should now send the requests to `http://localhost:3000` since the User service's port is mapped to port 3000 on your host machine.
