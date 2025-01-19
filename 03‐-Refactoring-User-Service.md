@@ -1,6 +1,6 @@
 In this branch, we'll refactor our basic User service to incorporate more best practices and prepare it for connecting to a database. We'll focus on structuring our code for maintainability and scalability, although we won't introduce NATS or the CQRS pattern just yet.
 
-### Branch Goal
+### Goals
 
 By the end of this branch, you'll have:
 
