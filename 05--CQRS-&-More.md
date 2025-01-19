@@ -12,106 +12,105 @@ By the end of this branch, you'll have:
 ### Refactoring Steps
 
 1. **Checkout Branch:**
-   ```bash
-   git checkout 04-cqrs 
-   ```
+  ```bash
+  git checkout 04-cqrs 
+  ```
 
 2. **Update Project Structure:**
    - Adjust the `user-service` directory structure:
-   ```
-   user-service/
-   ├── cmd
-   │   ├── command  // User Command Service
-   │   │   └── main.go
-   │   └── query   // User Query Service
-   │       └── main.go
-   ├── internal
-   │   ├── command    // Command handlers and logic
-   │   │   └── ... 
-   │   ├── handlers   // HTTP handlers for both services
-   │   │   └── ...
-   │   ├── models     // Data models for both services
-   │   │   └── ...
-   │   ├── query      // Query handlers and logic
-   │   │   └── ...
-   └── ...            // Other files (Dockerfile.command, Dockerfile.query, go.mod)
-   ```
+  ```
+  user-service/
+  ├── cmd
+  │   ├── command  // User Command Service
+  │   │   └── main.go
+  │   └── query   // User Query Service
+  │       └── main.go
+  ├── internal
+  │   ├── command    // Command handlers and logic
+  │   │   └── ... 
+  │   ├── handlers   // HTTP handlers for both services
+  │   │   └── ...
+  │   ├── models     // Data models for both services
+  │   │   └── ...
+  │   ├── query      // Query handlers and logic
+  │   │   └── ...
+  └── ...            // Other files (Dockerfile.command, Dockerfile.query, go.mod)
+  ```
 
-   ```bash
-   mkdir -p pkg/{db,utils,middleware} user-service/cmd/{command,query} user-service/internal/{command,query}
-   touch pkg/db/mysql.go pkg/utils/tracing.go pkg/middleware/tracing.go
-   touch user-service/cmd/command/main.go user-service/cmd/query/main.go 
-   touch user-service/internal/command/user.go user-service/internal/query/user.go
-   touch user-service/internal/handlers/query_user.go 
-   touch user-service/internal/handlers/command_user.go
-   touch user-service/Dockerfile.command
-   touch user-service/Dockerfile.query
-   ```
+  ```bash
+  mkdir -p pkg/{db,utils,middleware} user-service/cmd/{command,query} user-service/internal/{command,query}
+  touch pkg/db/mysql.go pkg/utils/tracing.go pkg/middleware/tracing.go
+  touch user-service/cmd/command/main.go user-service/cmd/query/main.go 
+  touch user-service/internal/command/user.go user-service/internal/query/user.go
+  touch user-service/internal/handlers/query_user.go 
+  touch user-service/internal/handlers/command_user.go
+  touch user-service/Dockerfile.command
+  touch user-service/Dockerfile.query
+  ```
 
 3. **Common Pkg**
    Let's extract common functionality that will be used through our future services
   - db/`mysql.go` will contain functionality to connect to mysql server and will be used amonth other services
     ```go
-      package db
+    package db
 
-      import (
-        "database/sql"
-        "fmt"
-        "log"
+    import (
+      "database/sql"
+      "fmt"
+      "log"
 
-        _ "github.com/go-sql-driver/mysql"
-        "github.com/spf13/viper"
-      )
+      _ "github.com/go-sql-driver/mysql"
+      "github.com/spf13/viper"
+    )
 
-      func MySqlConnect() *sql.DB {
+    func MySqlConnect() *sql.DB {
 
-        // Database Configuration
-        viper.SetEnvPrefix("USER_SERVICE") // Set environment variable prefix
-        viper.AutomaticEnv()               // Enable Viper to read from environment variables.
+      // Database Configuration
+      viper.SetEnvPrefix("USER_SERVICE") // Set environment variable prefix
+      viper.AutomaticEnv()               // Enable Viper to read from environment variables.
 
-        // Database Configuration from Environment Variables
-        dbHost := viper.GetString("DB_HOST")
-        dbPort := viper.GetString("DB_PORT")
-        dbUser := viper.GetString("DB_USER")
-        dbPass := viper.GetString("DB_PASS")
-        dbName := viper.GetString("DB_NAME")
+      // Database Configuration from Environment Variables
+      dbHost := viper.GetString("DB_HOST")
+      dbPort := viper.GetString("DB_PORT")
+      dbUser := viper.GetString("DB_USER")
+      dbPass := viper.GetString("DB_PASS")
+      dbName := viper.GetString("DB_NAME")
 
-        connectionString := fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", dbUser, dbPass, dbHost, dbPort, dbName)
-        db, err := sql.Open("mysql", connectionString)
-        if err != nil {
-          log.Fatalf("Unable to connect to database: %v\n", err)
-        }
-        return db
+      connectionString := fmt.Sprintf("%s:%s@tcp(%s:%s)/%s", dbUser, dbPass, dbHost, dbPort, dbName)
+      db, err := sql.Open("mysql", connectionString)
+      if err != nil {
+        log.Fatalf("Unable to connect to database: %v\n", err)
+      }
+      return db
+    }
+
+    func SeedData(conn *sql.DB) {
+      // Check if the users table is empty
+      var count int
+      err := conn.QueryRow("SELECT COUNT(*) FROM users").Scan(&count)
+      if err != nil {
+        log.Fatalf("Failed to check users table: %v\n", err)
       }
 
-      func SeedData(conn *sql.DB) {
-        // Check if the users table is empty
-        var count int
-        err := conn.QueryRow("SELECT COUNT(*) FROM users").Scan(&count)
+      if count == 0 {
+        // Insert sample data
+        _, err = conn.Exec(`
+                INSERT INTO users (name, email, password) VALUES
+                ('Alice Johnson', 'alice.johnson@example.com', 'hashed_password_1'),
+                ('Bob Smith', 'bob.smith@example.com', 'hashed_password_2'),
+                ('Charlie Brown', 'charlie.brown@example.com', 'hashed_password_3'),
+                ('Diana Prince', 'diana.prince@example.com', 'hashed_password_4'),
+                ('Ethan Hunt', 'ethan.hunt@example.com', 'hashed_password_5');
+            `)
         if err != nil {
-          log.Fatalf("Failed to check users table: %v\n", err)
+          log.Fatalf("Failed to seed users table: %v\n", err)
         }
 
-        if count == 0 {
-          // Insert sample data
-          _, err = conn.Exec(`
-                  INSERT INTO users (name, email, password) VALUES
-                  ('Alice Johnson', 'alice.johnson@example.com', 'hashed_password_1'),
-                  ('Bob Smith', 'bob.smith@example.com', 'hashed_password_2'),
-                  ('Charlie Brown', 'charlie.brown@example.com', 'hashed_password_3'),
-                  ('Diana Prince', 'diana.prince@example.com', 'hashed_password_4'),
-                  ('Ethan Hunt', 'ethan.hunt@example.com', 'hashed_password_5');
-              `)
-          if err != nil {
-            log.Fatalf("Failed to seed users table: %v\n", err)
-          }
-
-          log.Println("Seed data inserted successfully.")
-        } else {
-          log.Println("Users table already seeded.")
-        }
+        log.Println("Seed data inserted successfully.")
+      } else {
+        log.Println("Users table already seeded.")
       }
-
+    }
     ```
   - middleware/`tracing.go` is a middleware  to monitor and observe requests as they flow through various services in a microservices architecture
 
@@ -191,101 +190,101 @@ By the end of this branch, you'll have:
    - Update both repos according to CQRS Patterm where we now separate the repository into to separate pkgs
 
     user-service/internal/command/user.go 
-     ```go
-      package command
+    ```go
+    package command
 
-      import (
-        "context"
-        "database/sql"
+    import (
+      "context"
+      "database/sql"
 
-        _ "github.com/go-sql-driver/mysql"
-        "github.com/rfashwall/user-service/internal/models"
-      )
+      _ "github.com/go-sql-driver/mysql"
+      "github.com/rfashwall/user-service/internal/models"
+    )
 
-      type UserCommand interface {
-        CreateUser(ctx context.Context, user *models.User) error
-        UpdateUser(ctx context.Context, user *models.User) error
-        DeleteUser(ctx context.Context, id int) error
-      }
+    type UserCommand interface {
+      CreateUser(ctx context.Context, user *models.User) error
+      UpdateUser(ctx context.Context, user *models.User) error
+      DeleteUser(ctx context.Context, id int) error
+    }
 
-      type MySQLUserCommand struct {
-        Conn *sql.DB
-      }
+    type MySQLUserCommand struct {
+      Conn *sql.DB
+    }
 
-      func NewMySQLUserCommand(conn *sql.DB) *MySQLUserCommand {
-        return &MySQLUserCommand{Conn: conn}
-      }
+    func NewMySQLUserCommand(conn *sql.DB) *MySQLUserCommand {
+      return &MySQLUserCommand{Conn: conn}
+    }
 
-      func (c *MySQLUserCommand) CreateUser(ctx context.Context, user *models.User) error {
-        _, err := c.Conn.ExecContext(ctx, "INSERT INTO users (name, email, password) VALUES (?, ?, ?)", user.Name, user.Email, user.Password)
-        return err
-      }
+    func (c *MySQLUserCommand) CreateUser(ctx context.Context, user *models.User) error {
+      _, err := c.Conn.ExecContext(ctx, "INSERT INTO users (name, email, password) VALUES (?, ?, ?)", user.Name, user.Email, user.Password)
+      return err
+    }
 
-      func (c *MySQLUserCommand) UpdateUser(ctx context.Context, user *models.User) error {
-        _, err := c.Conn.ExecContext(ctx, "UPDATE users SET name=?, email=?, password=? WHERE id=?", user.Name, user.Email, user.Password, user.ID)
-        return err
-      }
+    func (c *MySQLUserCommand) UpdateUser(ctx context.Context, user *models.User) error {
+      _, err := c.Conn.ExecContext(ctx, "UPDATE users SET name=?, email=?, password=? WHERE id=?", user.Name, user.Email, user.Password, user.ID)
+      return err
+    }
 
-      func (c *MySQLUserCommand) DeleteUser(ctx context.Context, id int) error {
-        _, err := c.Conn.ExecContext(ctx, "DELETE FROM users WHERE id=?", id)
-        return err
-      }
+    func (c *MySQLUserCommand) DeleteUser(ctx context.Context, id int) error {
+      _, err := c.Conn.ExecContext(ctx, "DELETE FROM users WHERE id=?", id)
+      return err
+    }
 
-     ```
+    ```
 
      user-service/internal/query/user.go
-     ```go
-      package query
+    ```go
+    package query
 
-      import (
-        "context"
-        "database/sql"
+    import (
+      "context"
+      "database/sql"
 
-        _ "github.com/go-sql-driver/mysql"
-        "github.com/rfashwall/user-service/internal/models"
-      )
+      _ "github.com/go-sql-driver/mysql"
+      "github.com/rfashwall/user-service/internal/models"
+    )
 
-      type UserQuery interface {
-        GetUserByID(ctx context.Context, id int) (*models.User, error)
-        ListUsers(ctx context.Context) ([]*models.User, error)
+    type UserQuery interface {
+      GetUserByID(ctx context.Context, id int) (*models.User, error)
+      ListUsers(ctx context.Context) ([]*models.User, error)
+    }
+
+    type MySQLUserQuery struct {
+      Conn *sql.DB
+    }
+
+    func NewMySQLUserQuery(conn *sql.DB) *MySQLUserQuery {
+      return &MySQLUserQuery{Conn: conn}
+    }
+
+    func (q *MySQLUserQuery) GetUserByID(ctx context.Context, id int) (*models.User, error) {
+      var user models.User
+      err := q.Conn.QueryRowContext(ctx, "SELECT id, name, email, password FROM users WHERE id=?", id).Scan(&user.ID, &user.Name, &user.Email, &user.Password)
+      if err != nil {
+        return nil, err
       }
+      return &user, nil
+    }
 
-      type MySQLUserQuery struct {
-        Conn *sql.DB
+    func (q *MySQLUserQuery) ListUsers(ctx context.Context) ([]*models.User, error) {
+      rows, err := q.Conn.QueryContext(ctx, "SELECT id, name, email, password FROM users")
+      if err != nil {
+        return nil, err
       }
+      defer rows.Close()
 
-      func NewMySQLUserQuery(conn *sql.DB) *MySQLUserQuery {
-        return &MySQLUserQuery{Conn: conn}
-      }
-
-      func (q *MySQLUserQuery) GetUserByID(ctx context.Context, id int) (*models.User, error) {
+      var users []*models.User
+      for rows.Next() {
         var user models.User
-        err := q.Conn.QueryRowContext(ctx, "SELECT id, name, email, password FROM users WHERE id=?", id).Scan(&user.ID, &user.Name, &user.Email, &user.Password)
-        if err != nil {
+        if err := rows.Scan(&user.ID, &user.Name, &user.Email, &user.Password); err != nil {
           return nil, err
         }
-        return &user, nil
+        users = append(users, &user)
       }
+      return users, nil
+    }
 
-      func (q *MySQLUserQuery) ListUsers(ctx context.Context) ([]*models.User, error) {
-        rows, err := q.Conn.QueryContext(ctx, "SELECT id, name, email, password FROM users")
-        if err != nil {
-          return nil, err
-        }
-        defer rows.Close()
-
-        var users []*models.User
-        for rows.Next() {
-          var user models.User
-          if err := rows.Scan(&user.ID, &user.Name, &user.Email, &user.Password); err != nil {
-            return nil, err
-          }
-          users = append(users, &user)
-        }
-        return users, nil
-      }
-
-     ```
+    ```
 
 6. **Update Handlers:**
    - Update user-service/internal/handlers/command_user.go
@@ -374,214 +373,213 @@ By the end of this branch, you'll have:
       h.logger.Info("User deleted", zap.Int("id", id))
       return c.SendStatus(fiber.StatusNoContent)
     }
-     ```
+    ```
 
    - Update user-service/internal/handlers/query_user.go handler
-     ```go
-      package handlers
+    ```go
+    package handlers
 
-      import (
-        "github.com/gofiber/fiber/v2"
-        "github.com/rfashwall/user-service/internal/query"
-        "go.uber.org/zap"
-      )
+    import (
+      "github.com/gofiber/fiber/v2"
+      "github.com/rfashwall/user-service/internal/query"
+      "go.uber.org/zap"
+    )
 
-      type UserQueryHandler struct {
-        UserQuery query.UserQuery
-        logger    *zap.Logger
+    type UserQueryHandler struct {
+      UserQuery query.UserQuery
+      logger    *zap.Logger
+    }
+
+    func NewUserQueryHandler(userQuery query.UserQuery, logger *zap.Logger) *UserQueryHandler {
+      return &UserQueryHandler{
+        UserQuery: userQuery,
+        logger:    logger,
+      }
+    }
+
+    func (h *UserQueryHandler) SetupRoutes(app *fiber.App) {
+      app.Get("/users/:id", h.getUser)
+      app.Get("/users", h.listUsers)
+    }
+
+    func (h *UserQueryHandler) getUser(c *fiber.Ctx) error {
+      id, err := c.ParamsInt("id")
+      if err != nil {
+        h.logger.Error("Invalid user ID", zap.Error(err))
+        return c.Status(fiber.StatusBadRequest).SendString("Invalid user ID")
       }
 
-      func NewUserQueryHandler(userQuery query.UserQuery, logger *zap.Logger) *UserQueryHandler {
-        return &UserQueryHandler{
-          UserQuery: userQuery,
-          logger:    logger,
-        }
+      user, err := h.UserQuery.GetUserByID(c.UserContext(), id)
+      if err != nil {
+        h.logger.Error("Failed to get user", zap.Error(err), zap.Int("user_id", id))
+        return c.Status(fiber.StatusInternalServerError).SendString(err.Error())
       }
 
-      func (h *UserQueryHandler) SetupRoutes(app *fiber.App) {
-        app.Get("/users/:id", h.getUser)
-        app.Get("/users", h.listUsers)
+      return c.JSON(user)
+    }
+
+    func (h *UserQueryHandler) listUsers(c *fiber.Ctx) error {
+      users, err := h.UserQuery.ListUsers(c.UserContext())
+      if err != nil {
+        h.logger.Error("Failed to list users", zap.Error(err))
+        return c.Status(fiber.StatusInternalServerError).SendString(err.Error())
       }
 
-      func (h *UserQueryHandler) getUser(c *fiber.Ctx) error {
-        id, err := c.ParamsInt("id")
-        if err != nil {
-          h.logger.Error("Invalid user ID", zap.Error(err))
-          return c.Status(fiber.StatusBadRequest).SendString("Invalid user ID")
-        }
+      h.logger.Info("Listed users", zap.Int("count", len(users)))
+      return c.JSON(users)
+    }
 
-        user, err := h.UserQuery.GetUserByID(c.UserContext(), id)
-        if err != nil {
-          h.logger.Error("Failed to get user", zap.Error(err), zap.Int("user_id", id))
-          return c.Status(fiber.StatusInternalServerError).SendString(err.Error())
-        }
-
-        return c.JSON(user)
-      }
-
-      func (h *UserQueryHandler) listUsers(c *fiber.Ctx) error {
-        users, err := h.UserQuery.ListUsers(c.UserContext())
-        if err != nil {
-          h.logger.Error("Failed to list users", zap.Error(err))
-          return c.Status(fiber.StatusInternalServerError).SendString(err.Error())
-        }
-
-        h.logger.Info("Listed users", zap.Int("count", len(users)))
-        return c.JSON(users)
-      }
-
-     ```
+    ```
 
 7. **Update Main Applications (`user-service/cmd/command/main.go` and `user-service/cmd/query/main.go`):**
    - We'll need two main application files: one for the User Command Service and one for the User Query Service.
 
      - **`user-service/cmd/command/main.go`:**
-       ```go
-        package main
+      ```go
+      package main
 
-        import (
-          "log"
+      import (
+        "log"
 
-          "github.com/gofiber/fiber/v2"
-          "github.com/gofiber/fiber/v2/middleware/healthcheck"
-          "github.com/gofiber/fiber/v2/middleware/logger"
-          "github.com/rfashwall/go-task/pkg/db"
-          "github.com/rfashwall/go-task/pkg/middleware"
-          "github.com/rfashwall/go-task/pkg/utils"
-          "github.com/rfashwall/user-service/internal/command"
-          "github.com/rfashwall/user-service/internal/handlers"
-          "go.uber.org/zap"
-        )
+        "github.com/gofiber/fiber/v2"
+        "github.com/gofiber/fiber/v2/middleware/healthcheck"
+        "github.com/gofiber/fiber/v2/middleware/logger"
+        "github.com/rfashwall/go-task/pkg/db"
+        "github.com/rfashwall/go-task/pkg/middleware"
+        "github.com/rfashwall/go-task/pkg/utils"
+        "github.com/rfashwall/user-service/internal/command"
+        "github.com/rfashwall/user-service/internal/handlers"
+        "go.uber.org/zap"
+      )
 
-        func main() {
-          shutdown := utils.InitTracer()
-          defer shutdown()
+      func main() {
+        shutdown := utils.InitTracer()
+        defer shutdown()
 
-          app := fiber.New()
-          app.Use(logger.New())
-          app.Use(healthcheck.New())
-          app.Use(middleware.TracingMiddleware("user-command-service"))
+        app := fiber.New()
+        app.Use(logger.New())
+        app.Use(healthcheck.New())
+        app.Use(middleware.TracingMiddleware("user-command-service"))
 
-          logger, err := zap.NewDevelopment()
-          if err != nil {
-            log.Fatal(err)
-          }
-          defer logger.Sync()
-
-          // Connect to the database
-          logger.Info("Connecting to MySQL")
-          conn := db.MySqlConnect()
-          defer conn.Close()
-
-          logger.Info("Seeding data")
-          db.SeedData(conn)
-
-          // Initialize the repository
-          userCommand := command.NewMySQLUserCommand(conn)
-
-          // Initialize the handler
-          logger.Debug("Initializing user command handler")
-          userHandler := handlers.NewUserCommandHandler(userCommand, logger)
-
-          // Set up routes
-          logger.Info("Setting up routes")
-          userHandler.SetupRoutes(app)
-
-          logger.Info("Listening on port 3001")
-          log.Fatal(app.Listen(":3001"))
+        logger, err := zap.NewDevelopment()
+        if err != nil {
+          log.Fatal(err)
         }
+        defer logger.Sync()
 
-       ```
+        // Connect to the database
+        logger.Info("Connecting to MySQL")
+        conn := db.MySqlConnect()
+        defer conn.Close()
+
+        logger.Info("Seeding data")
+        db.SeedData(conn)
+
+        // Initialize the repository
+        userCommand := command.NewMySQLUserCommand(conn)
+
+        // Initialize the handler
+        logger.Debug("Initializing user command handler")
+        userHandler := handlers.NewUserCommandHandler(userCommand, logger)
+
+        // Set up routes
+        logger.Info("Setting up routes")
+        userHandler.SetupRoutes(app)
+
+        logger.Info("Listening on port 3001")
+        log.Fatal(app.Listen(":3001"))
+      }
+
+      ```
 
      - **`user-service/cmd/query/main.go`:**
-       ```go
-        package main
+      ```go
+      package main
 
-        import (
-          "log"
+      import (
+        "log"
 
-          "github.com/gofiber/fiber/v2"
-          "github.com/gofiber/fiber/v2/middleware/healthcheck"
-          "github.com/gofiber/fiber/v2/middleware/logger"
-          "github.com/rfashwall/go-task/pkg/db"
-          "github.com/rfashwall/go-task/pkg/middleware"
-          "github.com/rfashwall/go-task/pkg/utils"
-          "github.com/rfashwall/user-service/internal/handlers"
-          "github.com/rfashwall/user-service/internal/query"
-          "go.uber.org/zap"
-        )
+        "github.com/gofiber/fiber/v2"
+        "github.com/gofiber/fiber/v2/middleware/healthcheck"
+        "github.com/gofiber/fiber/v2/middleware/logger"
+        "github.com/rfashwall/go-task/pkg/db"
+        "github.com/rfashwall/go-task/pkg/middleware"
+        "github.com/rfashwall/go-task/pkg/utils"
+        "github.com/rfashwall/user-service/internal/handlers"
+        "github.com/rfashwall/user-service/internal/query"
+        "go.uber.org/zap"
+      )
 
-        func main() {
-          shutdown := utils.InitTracer()
-          defer shutdown()
+      func main() {
+        shutdown := utils.InitTracer()
+        defer shutdown()
 
-          app := fiber.New()
-          app.Use(logger.New())
-          app.Use(healthcheck.New())
-          app.Use(middleware.TracingMiddleware("user-query-service"))
+        app := fiber.New()
+        app.Use(logger.New())
+        app.Use(healthcheck.New())
+        app.Use(middleware.TracingMiddleware("user-query-service"))
 
-          logger, err := zap.NewDevelopment()
-          if err != nil {
-            log.Fatal(err)
-          }
-          defer logger.Sync()
-
-          // Connect to the database
-          logger.Info("Connecting to MySQL")
-          conn := db.MySqlConnect()
-          defer conn.Close()
-
-          // Initialize the repository
-          userQuery := query.NewMySQLUserQuery(conn)
-
-          // Initialize the handler
-          logger.Debug("Initializing user query handler")
-          userHandler := handlers.NewUserQueryHandler(userQuery, logger)
-
-          // Set up routes
-          logger.Info("Setting up routes")
-          userHandler.SetupRoutes(app)
-
-          logger.Info("Listening on port 3000")
-          log.Fatal(app.Listen(":3000"))
+        logger, err := zap.NewDevelopment()
+        if err != nil {
+          log.Fatal(err)
         }
+        defer logger.Sync()
 
-       ```
+        // Connect to the database
+        logger.Info("Connecting to MySQL")
+        conn := db.MySqlConnect()
+        defer conn.Close()
+
+        // Initialize the repository
+        userQuery := query.NewMySQLUserQuery(conn)
+
+        // Initialize the handler
+        logger.Debug("Initializing user query handler")
+        userHandler := handlers.NewUserQueryHandler(userQuery, logger)
+
+        // Set up routes
+        logger.Info("Setting up routes")
+        userHandler.SetupRoutes(app)
+
+        logger.Info("Listening on port 3000")
+        log.Fatal(app.Listen(":3000"))
+      }
+      ```
 
 7. **Dockerfiles:**
    - Create two separate Dockerfiles for the command and query services:
      - `user-service/Dockerfile.command`:
-       ```dockerfile
-        FROM golang:1.23.4-alpine
+      ```dockerfile
+      FROM golang:1.23.4-alpine
 
-        WORKDIR /app
+      WORKDIR /app
 
-        COPY . .
+      COPY . .
 
-        RUN go mod tidy
-        RUN go build -o user-command-service ./cmd/command
+      RUN go mod tidy
+      RUN go build -o user-command-service ./cmd/command
 
-        CMD ["./user-command-service"]
+      CMD ["./user-command-service"]
 
-       ```
+      ```
      - `user-service/Dockerfile.query`:
-       ```dockerfile
-        FROM golang:1.23.4-alpine
+      ```dockerfile
+      FROM golang:1.23.4-alpine
 
-        WORKDIR /app
+      WORKDIR /app
 
-        COPY . .
+      COPY . .
 
-        RUN go mod tidy
-        RUN go build -o user-query-service ./cmd/query
+      RUN go mod tidy
+      RUN go build -o user-query-service ./cmd/query
 
-        CMD ["./user-query-service"]
+      CMD ["./user-query-service"]
 
-       ```
+      ```
 
 8. **Docker Compose:**
    - Update your `docker-compose.yaml` to include separate services for command and query:
-     ```yaml
+      ```yaml
       version: '3.8'
 
       services:
@@ -639,25 +637,23 @@ By the end of this branch, you'll have:
 
       volumes:
         mysql-data:
-
-
-     ```
+      ```
 
 9. **Run and Test:**
    - Build and run the services using Docker Compose:
-     ```bash
-     docker compose up -d --build --force-recreate
-     ```
+    ```bash
+    docker compose up -d --build --force-recreate
+    ```
    - Test your API endpoints using `curl` or a REST client, remembering to send commands to port `3001` (command service) and queries to port `3000` (query service). 
 
-   ```bash
-   curl -X GET -H "Content-Type: application/json"  http://localhost:3000/users
+    ```bash
+    curl -X GET -H "Content-Type: application/json"  http://localhost:3000/users
 
-   curl -X POST http://localhost:3001/users \
-    -H "Content-Type: application/json" \
-    -d '{
-        "name": "John Doe",
-        "email": "john.doe@example.com",
-        "password": "hashed_password"
-    }'
-```
+    curl -X POST http://localhost:3001/users \
+      -H "Content-Type: application/json" \
+      -d '{
+          "name": "John Doe",
+          "email": "john.doe@example.com",
+          "password": "hashed_password"
+      }'
+    ```
