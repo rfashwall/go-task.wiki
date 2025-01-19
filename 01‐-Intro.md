@@ -47,15 +47,6 @@ Our project will be divided into multiple services, each representing a distinct
 
 To help you learn progressively, the workshop is divided into branches. Each branch builds upon the previous one, introducing new concepts and features:
 
-1. **`01-create-our-first-micro-service`:** Create a basic User service with Fiber, handling requests in-memory (without a database or CQRS).
-
-2. **`(Upcoming Branches)`:**
-   - Integrate MySQL database into the User service.
-   - Implement the CQRS pattern in the User service.
-   - Build the Task service and establish communication with the User service using HTTP.
-   - Introduce NATS for asynchronous event-driven communication.
-   - (Optional) Develop the Notification service for user notifications. 
-
 ### Getting Started
 
 1. **Prerequisites:**
