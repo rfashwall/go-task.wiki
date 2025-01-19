@@ -1,6 +1,6 @@
 In this branch, we'll create a fundamental microservice using Go and the Fiber framework. This initial service will focus on user management but without the complexity of connecting to a database or implementing the CQRS pattern just yet. This will allow us to understand the basic structure and routing of a microservice.
 
-### Branch Goal
+### Goals
 
 By the end of this branch, you will have a running Go microservice that can:
 
@@ -198,8 +198,7 @@ By the end of this branch, you will have a running Go microservice that can:
         curl -X DELETE -H "Content-Type: application/json"  http://localhost:3000/users/{id}
         ```
 
-### Branch Completion
 
-You have now successfully created a basic user service microservice with Go and Fiber! This service can handle basic user management operations, although it currently stores data in memory. 
+We have now successfully created a basic user service microservice with Go and Fiber! This service can handle basic user management operations, although it currently stores data in memory. 
 
-In the next branch, we'll start refactoring the service for much better code base  
+In the next step, we'll start refactoring the service for much better code base  
