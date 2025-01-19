@@ -17,7 +17,7 @@ git checkout 05-task-notification-services
 - In the main pkg, create nats.go
     ```bash
     mkdir -p pkg/streaming
-    touch pkg/streaming/nats
+    touch pkg/streaming/nats.go
     ```
 
 - Add the functionality for the handler
