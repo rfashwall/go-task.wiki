@@ -40,10 +40,12 @@ By the end of this branch, you'll have:
    ```bash
    mkdir -p pkg/{db,utils,middleware} user-service/cmd/{command,query} user-service/internal/{command,query}
    touch pkg/db/mysql.go pkg/utils/tracing.go pkg/middleware/tracing.go
-   touch user-service/cmd/command/main.go user-service/cmd/query/main.go user-service/internal/command/user.go user-service/internal/query/user.go
-   touch user-service/internal/handlers/query_user.go user-service/internal/handlers/command_user.go
-   touch /user-service/Dockerfile.command
-   touch /user-service/Dockerfile.query
+   touch user-service/cmd/command/main.go user-service/cmd/query/main.go 
+   touch user-service/internal/command/user.go user-service/internal/query/user.go
+   touch user-service/internal/handlers/query_user.go 
+   touch user-service/internal/handlers/command_user.go
+   touch user-service/Dockerfile.command
+   touch user-service/Dockerfile.query
    ```
 
 3. **Common Pkg**
@@ -58,6 +60,7 @@ By the end of this branch, you'll have:
         "log"
 
         _ "github.com/go-sql-driver/mysql"
+        "github.com/spf13/viper"
       )
 
       func MySqlConnect() *sql.DB {
@@ -166,6 +169,19 @@ By the end of this branch, you'll have:
       }
     }
 
+    ```
+
+  - Init project and import packages
+    ```bash
+    go mod init github.com/rfashwall/go-task
+    go mod tidy
+    ```
+  
+  - For our services to be able to use the base package, we need to import
+    We commit the pkg and fetch the commit hash, then import to user-service
+    ```
+    cd user-service 
+    go get github.com/rfashwall/go-task@62c46d1ecf43e0e991568464ec072d0643862d92
     ```
 
 4. **Separate Models (`user-service/internal/models`):**
@@ -429,9 +445,9 @@ By the end of this branch, you'll have:
           "github.com/gofiber/fiber/v2"
           "github.com/gofiber/fiber/v2/middleware/healthcheck"
           "github.com/gofiber/fiber/v2/middleware/logger"
-          "github.com/rfashwall/go-microservice-workshop/pkg/db"
-          "github.com/rfashwall/go-microservice-workshop/pkg/middleware"
-          "github.com/rfashwall/go-microservice-workshop/pkg/utils"
+          "github.com/rfashwall/go-task/pkg/db"
+          "github.com/rfashwall/go-task/pkg/middleware"
+          "github.com/rfashwall/go-task/pkg/utils"
           "github.com/rfashwall/user-service/internal/command"
           "github.com/rfashwall/user-service/internal/handlers"
           "go.uber.org/zap"
@@ -487,9 +503,9 @@ By the end of this branch, you'll have:
           "github.com/gofiber/fiber/v2"
           "github.com/gofiber/fiber/v2/middleware/healthcheck"
           "github.com/gofiber/fiber/v2/middleware/logger"
-          "github.com/rfashwall/go-microservice-workshop/pkg/db"
-          "github.com/rfashwall/go-microservice-workshop/pkg/middleware"
-          "github.com/rfashwall/go-microservice-workshop/pkg/utils"
+          "github.com/rfashwall/go-task/pkg/db"
+          "github.com/rfashwall/go-task/pkg/middleware"
+          "github.com/rfashwall/go-task/pkg/utils"
           "github.com/rfashwall/user-service/internal/handlers"
           "github.com/rfashwall/user-service/internal/query"
           "go.uber.org/zap"
@@ -633,3 +649,15 @@ By the end of this branch, you'll have:
      docker compose up -d --build --force-recreate
      ```
    - Test your API endpoints using `curl` or a REST client, remembering to send commands to port `3001` (command service) and queries to port `3000` (query service). 
+
+   ```bash
+   curl -X GET -H "Content-Type: application/json"  http://localhost:3000/users
+
+   curl -X POST http://localhost:3001/users \
+    -H "Content-Type: application/json" \
+    -d '{
+        "name": "John Doe",
+        "email": "john.doe@example.com",
+        "password": "hashed_password"
+    }'
+```
