@@ -9,7 +9,7 @@ By the end of this branch, you'll have:
 - Both services will interact with the same database but will have their own separate data models and handlers.
 - Extract common functionality to global package
 
-### Refactoring Steps
+### Prepare Repo
 
 1. **Checkout Branch:**
     ```bash
@@ -48,7 +48,8 @@ By the end of this branch, you'll have:
     touch user-service/Dockerfile.query
     ```
 
-3. **Common Pkg**
+### Common Pkg
+
    Let's extract common functionality that will be used through our future services
   - db/`mysql.go` will contain functionality to connect to mysql server and will be used amonth other services
     ```go
@@ -183,10 +184,12 @@ By the end of this branch, you'll have:
     go get github.com/rfashwall/go-task@62c46d1ecf43e0e991568464ec072d0643862d92
     ```
 
-4. **Separate Models (`user-service/internal/models`):**
+#### Separate Models (`user-service/internal/models`)
+
    - Create distinct models for commands and queries. For simplicity, we'll keep the models the same for now, but in a real-world application, they might differ significantly.
 
-5. **Update Repositories**
+### Update Repositories
+
    - Update both repos according to CQRS Patterm where we now separate the repository into to separate pkgs
 
     user-service/internal/command/user.go 
@@ -286,7 +289,8 @@ By the end of this branch, you'll have:
 
       ```
 
-6. **Update Handlers:**
+### Update Handlers
+
    - Update user-service/internal/handlers/command_user.go
 
       ```go
@@ -431,7 +435,9 @@ By the end of this branch, you'll have:
 
       ```
 
-7. **Update Main Applications (`user-service/cmd/command/main.go` and `user-service/cmd/query/main.go`):**
+### Create Independent Services
+
+(`user-service/cmd/command/main.go` and `user-service/cmd/query/main.go`)
    - We'll need two main application files: one for the User Command Service and one for the User Query Service.
 
      - **`user-service/cmd/command/main.go`:**
@@ -546,7 +552,8 @@ By the end of this branch, you'll have:
         }
         ```
 
-7. **Dockerfiles:**
+### Dockerfiles
+
    - Create two separate Dockerfiles for the command and query services:
      - `user-service/Dockerfile.command`:
         ```dockerfile
@@ -577,7 +584,8 @@ By the end of this branch, you'll have:
 
         ```
 
-8. **Docker Compose:**
+### Docker Compose
+
    - Update your `docker-compose.yaml` to include separate services for command and query:
       ```yaml
       version: '3.8'
@@ -639,7 +647,8 @@ By the end of this branch, you'll have:
         mysql-data:
       ```
 
-9. **Run and Test:**
+### Run and Test
+
    - Build and run the services using Docker Compose:
       ```bash
       docker compose up -d --build --force-recreate
