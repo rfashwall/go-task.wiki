@@ -68,9 +68,9 @@ git checkout 05-task-notification-services
 
     ```
 
-```bash
-go mod tidy
-```
+    ```bash
+    go mod tidy
+    ```
 
 ### User Service
 
