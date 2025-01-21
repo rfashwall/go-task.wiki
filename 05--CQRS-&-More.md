@@ -9,6 +9,8 @@ By the end of this branch, you'll have:
 - Both services will interact with the same database but will have their own separate data models and handlers.
 - Extract common functionality to global package
 
+![diagram](https://github.com/rfashwall/go-task/blob/master/images/cqrs-no-es.png)
+
 ### Prepare Repo
 
 1. **Checkout Branch:**
