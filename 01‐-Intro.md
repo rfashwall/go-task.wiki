@@ -55,47 +55,9 @@ To help you learn progressively, the workshop is divided into branches. Each bra
 
 #### 2. Install Docker
 
-1. **Download Docker**: Visit the [Docker website](https://www.docker.com/products/docker-desktop) and download Docker Desktop for your OS.
+1. **Download Docker**: Visit the [Docker website](https://docs.docker.com/desktop/setup/install/linux/) and download Docker Desktop for your OS.
 2. **Install Docker**: Follow the installation instructions provided by Docker.
 3. **Verify Installation**: Run `docker --version` in your terminal to ensure Docker is installed correctly.
-
-#### 3. Install Helm
-
-1. **Download Helm**: Follow the instructions on the [Helm installation guide](https://helm.sh/docs/intro/install/) for your OS.
-2. **Verify Installation**: Run `helm version` to check if Helm is installed.
-
-#### 4. Install Kind (Kubernetes in Docker)
-
-1. **Download Kind**: Follow the instructions on the [Kind installation guide](https://kind.sigs.k8s.io/docs/user/quick-start/#installation) for your OS.
-2. **Verify Installation**: Run `kind version` to ensure Kind is installed.
-
-#### 5. Install kubectl
-
-**Download kubectl**: Follow the instructions on the [Kubernetes documentation](https://kubernetes.io/docs/tasks/tools/install-kubectl/) for your OS.
-
-
-Certainly! Here's a suggested structure for your project's introductory page and a wiki for installing prerequisite tools.
-
-### Introductory Page for the Project
-
-#### Project Name: Go-Task
-
-**Overview:**
-Go-Task is a microservices-based application designed to manage tasks and users efficiently. It leverages modern technologies such as Docker, Kubernetes, and NATS for scalable and reliable service orchestration.
-
-**Features:**
-- User management with CRUD operations.
-- Task management with assignment and status tracking.
-- Event-driven architecture using NATS for inter-service communication.
-- Health checks and logging for monitoring and debugging.
-- Tracing with OpenTelemetry for performance insights.
-
-**Architecture:**
-The project is composed of several microservices:
-- **User Service**: Manages user data and operations.
-- **Task Service**: Handles task creation, updates, and assignments.
-- **Notification Service**: Sends notifications based on task events.
-- **NATS**: A lightweight messaging system for event-driven communication.
 
 ## REPO URL: https://tinyurl.com/go-task
 
