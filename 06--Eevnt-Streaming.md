@@ -280,6 +280,113 @@ git checkout 05-task-notification-services
     // ... 
     ```
 
+### Inter-service communication
+
+We want the `task-command-service` to check if user exists before creating a task.
+
+To achieve this, we will add a user service handler in task service to fetch the user data using Synchronous Communication. 
+This involves direct communication between services, where one service makes a request to another and waits for a response. 
+
+- **Add User Handler**
+    ```bash
+    mkdir -p task-service/internal/service
+    touch task-service/internal/service/user.go
+    ```
+
+    ```go
+    package service
+
+    import (
+        "context"
+        "encoding/json"
+        "fmt"
+        "net/http"
+
+        "github.com/rfashwall/task-service/internal/models"
+    )
+
+    type UserService interface {
+        GetUserByID(ctx context.Context, id int) (*models.User, error)
+    }
+
+    type HTTPUserService struct {
+        BaseURL string
+    }
+
+    func NewHTTPUserService(baseURL string) *HTTPUserService {
+        return &HTTPUserService{BaseURL: baseURL}
+    }
+
+    func (s *HTTPUserService) GetUserByID(ctx context.Context, id int) (*models.User, error) {
+        url := fmt.Sprintf("%s/users/%d", s.BaseURL, id)
+        req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+        if err != nil {
+            return nil, err
+        }
+
+        resp, err := http.DefaultClient.Do(req)
+        if err != nil {
+            return nil, err
+        }
+        defer resp.Body.Close()
+
+        if resp.StatusCode != http.StatusOK {
+            return nil, fmt.Errorf("failed to get user: status %d", resp.StatusCode)
+        }
+
+        var user models.User
+        if err := json.NewDecoder(resp.Body).Decode(&user); err != nil {
+            return nil, err
+        }
+
+        return &user, nil
+    }
+
+    ```
+
+- **Update Task Command Handler** to accept UserService Handler
+    ```go
+        type TaskCommandHandler struct {
+        TaskCommand command.TaskCommand
+        nc          *nats.Conn
+        userService service.UserService // <-- add
+        logger      *zap.Logger
+    }
+
+    func NewTaskCommandHandler(taskCommand command.TaskCommand, nc *nats.Conn, userService service.UserService, logger *zap.Logger) *TaskCommandHandler {
+        return &TaskCommandHandler{
+            TaskCommand: taskCommand,
+            nc:          nc,
+            userService: userService, // <-- add
+            logger:      logger,
+        }
+    }
+    ```
+
+- **Update cmd/command/main.go**
+
+    ```go
+    // ...
+
+    // Add user service config
+    userSvcHost := viper.GetString("USER_SERVICE_HOST")
+	userSvcPort := viper.GetString("USER_SERVICE_PORT")
+
+    // ...
+
+
+    	// Initialize the repository
+	taskCommand := command.NewMySQLTaskCommand(conn)
+
+	userService := service.NewHTTPUserService(fmt.Sprintf("http://%s:%s", userSvcHost, userSvcPort)) // <---- add this line  to init a user handler 
+
+
+
+	logger.Info("Initializing task command handler")
+	taskHandler := handlers.NewTaskCommandHandler(taskCommand, nc, userService, logger) // <--- pass user service handler
+
+    // ...
+    ```
 
 ### Notification Service
 
@@ -521,6 +628,8 @@ This service will be responsible for sending notifications to users
         - TASK_SERVICE_SERVICE_PORT=3002
         - TASK_SERVICE_NATS_PORT=4222
         - TASK_SERVICE_NATS_SERVICE=nats
+        - TASK_SERVICE_USER_SERVICE_HOST=user-query-service
+        - TASK_SERVICE_USER_SERVICE_PORT=3000
         depends_on:
         mysql-server:
             condition: service_healthy
