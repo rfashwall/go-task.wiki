@@ -1,8 +1,11 @@
-In this branch, we'll refactor our basic User service to incorporate more best practices and prepare it for connecting to a database. We'll focus on structuring our code for maintainability and scalability, although we won't introduce NATS or the CQRS pattern just yet.
+In this step, we'll refactor our basic User service to incorporate more best practices and prepare it for connecting to a database. We'll focus on structuring our code for maintainability and scalability, although we won't introduce NATS or the CQRS pattern just yet.
+
+This is how our service look like now:
+
 
 ### Goals
 
-By the end of this branch, you'll have:
+By the end of this step, you'll have:
 
 - A restructured User service that follows a layered architecture.
 - A well-defined data model (`User`).
@@ -338,5 +341,6 @@ By the end of this branch, you'll have:
      }
      ```
 
-We have successfully refactored User service with a layered architecture, separating concerns into models, repositories, and handlers. 
+We have successfully refactored User service with a layered architecture, separating concerns into models, repositories, and handlers.
+
 Next we will refactor to pass variables instead of adding them plain in the code and dockrise it for testing.
