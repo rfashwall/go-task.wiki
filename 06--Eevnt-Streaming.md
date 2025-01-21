@@ -378,7 +378,7 @@ This involves direct communication between services, where one service makes a r
     	// Initialize the repository
 	taskCommand := command.NewMySQLTaskCommand(conn)
 
-	userService := service.NewHTTPUserService(fmt.Sprintf("http://%s:%s", userSvcHost, userSvcPort)) // <---- add this line  to init a user handler 
+	userService := service.NewHTTPUserService(fmt.Sprintf("%s:%s", userSvcHost, userSvcPort)) // <---- add this line  to init a user handler 
 
 
 
