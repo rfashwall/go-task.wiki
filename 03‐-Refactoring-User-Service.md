@@ -1,8 +1,7 @@
 In this step, we'll refactor our basic User service to incorporate more best practices and prepare it for connecting to a database. We'll focus on structuring our code for maintainability and scalability, although we won't introduce NATS or the CQRS pattern just yet.
 
 This is how our service look like now:
-
-
+![Base Service](https://github.com/rfashwall/go-task/blob/master/images/main-service.png)
 ### Goals
 
 By the end of this step, you'll have:
