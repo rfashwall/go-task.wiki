@@ -59,6 +59,10 @@ To help you learn progressively, the workshop is divided into branches. Each bra
 2. **Install Docker**: Follow the installation instructions provided by Docker.
 3. **Verify Installation**: Run `docker --version` in your terminal to ensure Docker is installed correctly.
 
+#### 3. Install git
+1. **Download Git**: [Git Page](https://git-scm.com/downloads)
+2. **Install Git**: Follow the installation instructions provided by Git.
+
 ## REPO URL: https://tinyurl.com/go-task
 
 ![go-task-400](https://github.com/user-attachments/assets/e2fe767f-6c48-491f-a188-101d34a1643c)
