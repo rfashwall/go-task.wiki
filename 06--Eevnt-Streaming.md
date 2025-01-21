@@ -12,6 +12,8 @@ git checkout 05-task-notification-services
 - Create an onboarding task automatically when a new user is registered (User Service publishes event, Task Service consumes it).
 - Send a notification to a user when they are assigned a task (Task Service publishes event, Notification Service consumes it).
 
+![diagram](https://github.com/rfashwall/go-task/blob/master/images/go-task-diagram.png)
+
 ### Add NATS Handler
 
 - In the main pkg, create nats.go
